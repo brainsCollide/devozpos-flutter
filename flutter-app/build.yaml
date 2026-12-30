@@ -1,0 +1,8 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Store DateTime as ISO-8601 text so the SQLite file is inspectable and
+          # range queries on UTC timestamps are lexicographic.
+          store_date_time_values_as_text: true
