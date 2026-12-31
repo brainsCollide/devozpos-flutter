@@ -25,7 +25,7 @@ class CatalogOverview {
   const CatalogOverview({
     required this.activeProducts,
     required this.activeCategories,
-    required this.cashiers,
+    required this.activeEmployees,
     this.version,
     this.syncedAt,
     this.changedAt,
@@ -33,7 +33,7 @@ class CatalogOverview {
 
   final int activeProducts;
   final int activeCategories;
-  final int cashiers;
+  final int activeEmployees;
   final String? version;
   final DateTime? syncedAt;
   final DateTime? changedAt;
@@ -234,7 +234,7 @@ class CatalogRepository {
           SELECT
             (SELECT COUNT(*) FROM cached_products WHERE active = 1) AS products,
             (SELECT COUNT(*) FROM cached_categories WHERE active = 1) AS categories,
-            (SELECT COUNT(*) FROM cached_employees WHERE active = 1 AND role IN ('kasir', 'owner')) AS cashiers,
+            (SELECT COUNT(*) FROM cached_employees WHERE active = 1) AS active_employees,
             (SELECT value FROM kv_store WHERE key = ?) AS version,
             (SELECT value FROM kv_store WHERE key = ?) AS synced_at,
             (SELECT value FROM kv_store WHERE key = ?) AS changed_at
@@ -251,7 +251,7 @@ class CatalogRepository {
       return CatalogOverview(
         activeProducts: row.read<int>('products'),
         activeCategories: row.read<int>('categories'),
-        cashiers: row.read<int>('cashiers'),
+        activeEmployees: row.read<int>('active_employees'),
         version: row.readNullable<String>('version'),
         syncedAt: _parseDate(row.readNullable<String>('synced_at')),
         changedAt: _parseDate(row.readNullable<String>('changed_at')),
@@ -267,10 +267,12 @@ class CatalogRepository {
     return _db.select(_db.cachedSubscriptions).watchSingleOrNull();
   }
 
-  /// Active employees allowed to operate the register (`kasir` or `owner`).
-  Stream<List<CachedEmployee>> watchCashiers() {
+  /// Active employees of every role (`owner`, `kasir`, `pelayan`) who can sign
+  /// in on the device. Register-only limits are role capabilities, not a
+  /// visibility filter.
+  Stream<List<CachedEmployee>> watchActiveEmployees() {
     return (_db.select(_db.cachedEmployees)
-          ..where((t) => t.active.equals(true) & t.role.isIn(const ['kasir', 'owner']))
+          ..where((t) => t.active.equals(true))
           ..orderBy([(t) => OrderingTerm.asc(t.name)]))
         .watch();
   }

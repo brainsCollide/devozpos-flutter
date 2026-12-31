@@ -92,25 +92,46 @@ class _CashierHarness {
     }
   }
 
-  Future<void> confirm(WidgetTester tester) async {
-    await tester.ensureVisible(find.text('Masuk sebagai kasir'));
-    await tester.tap(find.text('Masuk sebagai kasir'));
+  Future<void> confirm(WidgetTester tester, {String label = 'Masuk sebagai kasir'}) async {
+    await tester.ensureVisible(find.text(label));
+    await tester.tap(find.text(label));
     await tester.pumpAndSettle();
   }
 }
 
 void main() {
-  testWidgets('lists only active kasir and owner employees', (tester) async {
+  testWidgets('lists every active employee role and excludes inactive employees', (tester) async {
     final harness = _CashierHarness();
     addTearDown(harness.dispose);
     await harness.pump(tester);
     await harness.open(tester);
 
-    expect(find.text('Pilih kasir'), findsOneWidget);
+    expect(find.text('Pilih karyawan'), findsOneWidget);
     expect(find.text('Sari'), findsOneWidget);
     expect(find.text('Budi Owner'), findsOneWidget);
-    expect(find.text('Andi Pelayan'), findsNothing, reason: 'pelayan cannot operate the register');
+    expect(find.text('Andi Pelayan'), findsOneWidget, reason: 'pelayan is synced from the owner dashboard and can sign in');
+    expect(find.text('Pelayan'), findsOneWidget);
     expect(find.text('Kasir Lama'), findsNothing, reason: 'inactive employees cannot sign in');
+  });
+
+  testWidgets('a pelayan signs in offline and is stored as the active employee', (tester) async {
+    final harness = _CashierHarness();
+    addTearDown(harness.dispose);
+    await harness.pump(tester);
+    await harness.open(tester);
+
+    await tester.tap(find.text('Andi Pelayan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk sebagai pelayan'), findsOneWidget);
+
+    await harness.tapPin(tester, '1234');
+    await harness.confirm(tester, label: 'Masuk sebagai pelayan');
+    expect(find.text('hasil: true'), findsOneWidget);
+
+    final current = await harness.container.read(cashierRepositoryProvider).getCurrent();
+    expect(current?.employeeId, pelayanId);
+    expect(current?.name, 'Andi Pelayan');
+    expect(current?.role, 'pelayan');
   });
 
   testWidgets('verifies the PIN offline and returns the selected cashier', (tester) async {
@@ -154,7 +175,7 @@ void main() {
 
     // Fewer than 4 digits keeps the confirm button disabled.
     final confirmButton = tester.widget<ui.FilledButton>(
-      find.ancestor(of: find.text('Masuk sebagai kasir'), matching: find.byType(ui.FilledButton)),
+      find.ancestor(of: find.text('Masuk sebagai owner'), matching: find.byType(ui.FilledButton)),
     );
     expect(confirmButton.onPressed, isNull);
 
@@ -166,7 +187,7 @@ void main() {
 
     // After backspace only "12" remains; adding "999" (five digits) is still wrong for the owner.
     await harness.tapPin(tester, '999');
-    await harness.confirm(tester);
+    await harness.confirm(tester, label: 'Masuk sebagai owner');
     expect(find.textContaining('PIN salah'), findsOneWidget);
   });
 

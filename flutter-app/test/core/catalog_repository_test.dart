@@ -36,7 +36,7 @@ void main() {
     expect(overview.hasCatalog, isTrue);
     expect(overview.activeProducts, 2, reason: 'inactive products are stored but not counted');
     expect(overview.activeCategories, 2);
-    expect(overview.cashiers, 2, reason: 'only active kasir/owner can operate the register');
+    expect(overview.activeEmployees, 3, reason: 'all active roles can sign in; inactive employees are excluded');
     expect(overview.version, result.version);
     expect(overview.syncedAt, fixedNow);
     expect(overview.changedAt, fixedNow);
@@ -106,10 +106,11 @@ void main() {
     expect(products, hasLength(2));
   });
 
-  test('watchCashiers excludes pelayan and inactive employees', () async {
+  test('watchActiveEmployees includes owner, kasir and pelayan but excludes inactive employees', () async {
     await catalog.replaceCatalog(sampleCatalogSnapshot());
-    final cashiers = await catalog.watchCashiers().first;
-    expect(cashiers.map((e) => e.name).toList(), ['Budi Owner', 'Sari']);
+    final employees = await catalog.watchActiveEmployees().first;
+    expect(employees.map((e) => e.name).toList(), ['Andi Pelayan', 'Budi Owner', 'Sari']);
+    expect(employees.map((e) => e.role).toList(), ['pelayan', 'owner', 'kasir']);
   });
 
   test('watchOverview starts empty before any pull', () async {

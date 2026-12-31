@@ -39,8 +39,9 @@ Rendered from the real widget tree by `tool/screenshots/capture_screenshots.dart
 - **Cashier dashboard** — current shift status, active cashier, device
   identity, today's local summary, pending sync count, network status. While
   offline it shows cached data only and never fabricates server statistics.
-- **Cashier sign-in** — employee list from the cached catalog, PIN verified
-  locally against the scrypt `pin_hash` (PIN never stored or sent).
+- **Employee sign-in** — every active employee (`owner`, `kasir`, `pelayan`)
+  from the cached catalog, PIN verified locally against the scrypt `pin_hash`
+  (PIN never stored or sent). Role labels and capabilities mirror the backend.
 - **Offline sync** — persistent outbox (operation UUIDs), idempotent push in
   batches of ≤ 100, result mapping to `pending / syncing / synced / failed /
   requires_review`, exponential backoff, manual retry for failed operations,
@@ -92,17 +93,18 @@ flutter test tool/screenshots/capture_screenshots.dart
 Phase 1 verification status (Flutter 3.50.4 in this workspace):
 
 - `flutter analyze` — no issues.
-- `flutter test` — 118 tests passing (unit + widget), covering token parsing,
-  API client, auth repository, PIN verifier (Node-generated scrypt vectors),
-  outbox/catalog/cashier/summary repositories, sync engine (push mapping,
-  duplicate/idempotent results, network interruption, expired token, two
-  devices), sync controller (backoff, connectivity, session expiry), login,
-  device setup, dashboard (tablet/phone, online/offline, subscription states),
-  cashier PIN, sync monitor and a full phone flow.
+- `flutter test` — 124 tests passing (unit + widget), covering token parsing,
+  API client, auth repository, employee role mapping (owner/kasir/pelayan),
+  PIN verifier (Node-generated scrypt vectors), outbox/catalog/cashier/summary
+  repositories, sync engine (push mapping, duplicate/idempotent results,
+  network interruption, expired token, two devices), sync controller (backoff,
+  connectivity, session expiry), login, device setup, dashboard
+  (tablet/phone, online/offline, subscription states), employee PIN (including
+  pelayan sign-in), sync monitor and a full phone flow.
 - Screenshots — generated from the widget tree, see above.
-- `flutter build apk` — **not run here**: the workspace has no JDK or Android
-  SDK. The Android project (`android/`, package `id.devoz.devoz_pos`) is
-  generated and configured; build it on a machine with the Android toolchain.
+- `flutter build apk --debug` — succeeded: `build/app/outputs/flutter-apk/app-debug.apk`
+  (Flutter 3.50.4, JDK 17, Android SDK platform 36 / build-tools 36.0.0,
+  NDK 28.2.13676358). The Android project package is `id.devoz.devoz_pos`.
 
 ## Project structure
 
@@ -135,9 +137,8 @@ documented in `docs/API_INTEGRATION.md` §9; the ones that shape Phase 1:
 
 Operational notes:
 
-- The Android build has not been produced in this environment (no JDK/Android
-  SDK); only `flutter analyze`, `flutter test` and the headless screenshot
-  renderer were executed.
+- The Android debug APK was built with a local Flutter 3.50.4 + JDK 17 +
+  Android SDK 36 toolchain; it was not installed on a device or emulator here.
 - `docs/API_INTEGRATION.md` reflects the backend on `devoz-pos-web@main` at the
   time of writing.
 

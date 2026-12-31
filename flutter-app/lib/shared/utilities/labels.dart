@@ -1,11 +1,7 @@
+import 'package:devoz_pos/core/auth/employee_role.dart';
 import 'package:devoz_pos/core/sync/outbox_state.dart';
 
-String employeeRoleLabel(String role) => switch (role) {
-      'owner' => 'Owner',
-      'kasir' => 'Kasir',
-      'pelayan' => 'Pelayan',
-      _ => role,
-    };
+String employeeRoleLabel(String role) => EmployeeRole.labelFor(role);
 
 String outboxTypeLabel(String type) => switch (type) {
       'shift.open' => 'Buka shift',

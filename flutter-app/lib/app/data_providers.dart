@@ -61,6 +61,6 @@ final unsyncedOperationsProvider = StreamProvider<List<OutboxOperationRow>>((ref
   return ref.watch(outboxRepositoryProvider).watchUnsynced(deviceId: deviceId);
 });
 
-final cashiersProvider = StreamProvider<List<CachedEmployee>>((ref) {
-  return ref.watch(catalogRepositoryProvider).watchCashiers();
+final activeEmployeesProvider = StreamProvider<List<CachedEmployee>>((ref) {
+  return ref.watch(catalogRepositoryProvider).watchActiveEmployees();
 });

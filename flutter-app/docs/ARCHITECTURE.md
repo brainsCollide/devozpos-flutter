@@ -77,9 +77,13 @@ Pending operations are badged on the Sinkron destination.
   (`base64url(payload).sig`) is parsed for expiry/claims; a token expiring
   within 30 days is flagged on the dashboard, an expired token forces
   `/login`. `401` responses mark the session expired.
-- **Cashier PIN** is verified locally against the scrypt `pin_hash` pulled
-  from the server (`pointycastle` scrypt, N=16384, r=8, p=1). The PIN is
-  never stored and never sent; the selected employee id + timestamp are kept
+- **Employee PIN** is verified locally against the scrypt `pin_hash` pulled
+  from the server (`pointycastle` scrypt, N=16384, r=8, p=1). Every active
+  employee (`owner`, `kasir`, `pelayan`) can sign in; `core/auth/employee_role.dart`
+  maps the three backend roles to their labels and capabilities (`pelayan` can
+  create orders and add items; payments, shifts, and cash movements remain
+  `kasir`/`owner` only; voids, refunds, and discounts need an `owner`). The PIN
+  is never stored and never sent; the selected employee id + timestamp are kept
   in the local DB and cleared on sign-out/expiry.
 
 ## Local database (SQLite via Drift)

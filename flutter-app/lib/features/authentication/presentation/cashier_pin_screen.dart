@@ -13,9 +13,9 @@ import 'package:devoz_pos/shared/widgets/empty_state.dart';
 import 'package:devoz_pos/shared/widgets/inline_notice.dart';
 import 'package:devoz_pos/shared/widgets/section_card.dart';
 
-/// Local cashier sign-in: pick an active kasir/owner employee and verify their
-/// PIN against the scrypt `pin_hash` delivered by `sync/pull`. Works offline.
-/// The PIN never leaves memory and is never stored.
+/// Local employee sign-in: pick any active employee (`owner`, `kasir`, or
+/// `pelayan`) and verify their PIN against the scrypt `pin_hash` delivered by
+/// `sync/pull`. Works offline. The PIN never leaves memory and is never stored.
 class CashierPinScreen extends ConsumerStatefulWidget {
   const CashierPinScreen({super.key});
 
@@ -191,7 +191,7 @@ class _CashierPinScreenState extends ConsumerState<CashierPinScreen> {
             }
           },
         ),
-        title: Text(employee == null ? 'Pilih kasir' : 'Masukkan PIN'),
+        title: Text(employee == null ? 'Pilih karyawan' : 'Masukkan PIN'),
       ),
       body: SafeArea(
         child: employee == null ? _buildEmployeeList() : _buildPinPad(employee),
@@ -200,7 +200,7 @@ class _CashierPinScreenState extends ConsumerState<CashierPinScreen> {
   }
 
   Widget _buildEmployeeList() {
-    final cashiers = ref.watch(cashiersProvider);
+    final employeesAsync = ref.watch(activeEmployeesProvider);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 880),
@@ -215,11 +215,11 @@ class _CashierPinScreenState extends ConsumerState<CashierPinScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'PIN setiap kasir diverifikasi langsung di perangkat ini memakai data karyawan terakhir yang tersinkron. PIN tidak disimpan.',
+                'PIN setiap karyawan diverifikasi langsung di perangkat ini memakai data karyawan terakhir yang tersinkron. PIN tidak disimpan.',
                 style: context.text.bodyMedium?.copyWith(color: DevozPalette.inkSoft, height: 1.55),
               ),
               const SizedBox(height: 20),
-              cashiers.when(
+              employeesAsync.when(
                 loading: () => const Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
                   child: Center(child: CircularProgressIndicator()),
@@ -234,9 +234,9 @@ class _CashierPinScreenState extends ConsumerState<CashierPinScreen> {
                     return const SectionCard(
                       child: EmptyState(
                         icon: Icons.person_search_rounded,
-                        title: 'Belum ada kasir yang bisa dipilih',
+                        title: 'Belum ada karyawan yang bisa dipilih',
                         message:
-                            'Sinkronkan katalog dari layar Sinkronisasi, lalu pastikan karyawan berperan kasir atau owner sudah aktif di dashboard owner.',
+                            'Sinkronkan data dari layar Sinkronisasi, lalu pastikan karyawan berperan owner, kasir, atau pelayan sudah aktif di dashboard owner.',
                       ),
                     );
                   }
@@ -350,7 +350,7 @@ class _CashierPinScreenState extends ConsumerState<CashierPinScreen> {
               ),
               const SizedBox(height: 18),
               AppButton(
-                label: 'Masuk sebagai kasir',
+                label: 'Masuk sebagai ${employeeRoleLabel(employee.role).toLowerCase()}',
                 icon: Icons.login_rounded,
                 loading: _verifying,
                 onPressed: canConfirm ? _verify : null,
