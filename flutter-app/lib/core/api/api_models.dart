@@ -1,3 +1,4 @@
+import 'package:devoz_pos/core/auth/employee_role.dart';
 import 'package:devoz_pos/core/errors/app_exception.dart';
 
 int _asInt(Object? value, String field) {
@@ -179,7 +180,9 @@ class EmployeeDto {
   final bool active;
   final String pinHash;
 
-  bool get canOperateRegister => role == 'kasir' || role == 'owner';
+  EmployeeRole? get employeeRole => EmployeeRole.tryParse(role);
+
+  bool get canOperateRegister => employeeRole?.canOperateRegister ?? false;
 
   factory EmployeeDto.fromJson(Map<String, dynamic> json) => EmployeeDto(
         id: _asString(json['id'], 'employee.id'),

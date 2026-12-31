@@ -171,6 +171,11 @@ Notes:
 
 - Soft-deleted rows are included with `active: false`; the app must not show
   inactive products/categories/modifiers as orderable.
+- `employees` is tenant-wide (no outlet scoping) and contains inactive rows
+  too; the app stores them all and lists every active role (`owner`, `kasir`,
+  `pelayan`) for device sign-in. Role capabilities follow the table below:
+  `pelayan` may create orders and add items, while payments, shifts, cash
+  movements, and owner approvals stay restricted.
 - `employees[].role` is `owner | kasir | pelayan`. `pin_hash` is the owner's
   scrypt hash `"<salt hex>:<derived key hex>"` (`scrypt(pin, saltString, 32)`
   with Node defaults N=16384, r=8, p=1) and exists **only** so a device can
