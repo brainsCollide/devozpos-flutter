@@ -6,6 +6,8 @@ import 'package:drift/drift.dart';
 import 'package:devoz_pos/core/api/api_models.dart';
 import 'package:devoz_pos/core/database/app_database.dart';
 import 'package:devoz_pos/core/sync/canonical_json.dart';
+import 'package:devoz_pos/features/catalog/domain/modifier_config.dart';
+import 'package:devoz_pos/features/catalog/domain/product_search.dart';
 
 class CatalogReplaceResult {
   const CatalogReplaceResult({
@@ -279,6 +281,110 @@ class CatalogRepository {
 
   Future<CachedEmployee?> findEmployee(String id) {
     return (_db.select(_db.cachedEmployees)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phase 2: catalog reads for the register (all from the local cache, so they
+  // work offline). Inactive rows are stored by the pull but never offered.
+  // ---------------------------------------------------------------------------
+
+  Stream<List<CachedCategory>> watchActiveCategories() {
+    return (_db.select(_db.cachedCategories)..where((t) => t.active.equals(true))).watch().map((rows) {
+      final sorted = [...rows]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return sorted;
+    });
+  }
+
+  /// Active products, optionally limited to one category and/or a search
+  /// [query] (name or SKU, case-insensitive, all words must match).
+  Stream<List<CachedProduct>> watchActiveProducts({String? categoryId, String query = ''}) {
+    final select = _db.select(_db.cachedProducts)
+      ..where((t) {
+        final active = t.active.equals(true);
+        return categoryId == null ? active : active & t.categoryId.equals(categoryId);
+      });
+    return select.watch().map((rows) {
+      final matches = rows
+          .where((product) => matchesProductQuery(name: product.name, sku: product.sku, query: query))
+          .toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return matches;
+    });
+  }
+
+  Future<List<CachedProduct>> searchProducts({String? categoryId, String query = ''}) {
+    return watchActiveProducts(categoryId: categoryId, query: query).first;
+  }
+
+  Future<CachedProduct?> findProduct(String id) {
+    return (_db.select(_db.cachedProducts)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<CachedCategory?> findCategory(String id) {
+    return (_db.select(_db.cachedCategories)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Stream<List<CachedTable>> watchActiveTables() {
+    return (_db.select(_db.cachedTables)
+          ..where((t) => t.active.equals(true))
+          ..orderBy([(t) => OrderingTerm.asc(t.area), (t) => OrderingTerm.asc(t.name)]))
+        .watch();
+  }
+
+  Future<CachedTable?> findTable(String id) {
+    return (_db.select(_db.cachedTables)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<CachedOutlet?> getOutlet() => _db.select(_db.cachedOutlets).getSingleOrNull();
+
+  /// Product plus its **active** modifier groups and **active** modifiers.
+  /// Returns null when the product is not in the cache. An inactive product is
+  /// returned with `active == false` so callers can explain why it is blocked.
+  Future<ProductConfiguration?> loadProductConfiguration(String productId) async {
+    final product = await findProduct(productId);
+    if (product == null) return null;
+
+    final links = await (_db.select(_db.cachedProductGroups)..where((t) => t.productId.equals(productId))).get();
+    final groupIds = links.map((link) => link.groupId).toSet().toList();
+
+    final groupRows = groupIds.isEmpty
+        ? <CachedModifierGroup>[]
+        : await (_db.select(_db.cachedModifierGroups)
+              ..where((t) => t.id.isIn(groupIds) & t.active.equals(true)))
+            .get();
+    final modifierRows = groupRows.isEmpty
+        ? <CachedModifier>[]
+        : await (_db.select(_db.cachedModifiers)
+              ..where((t) => t.groupId.isIn(groupRows.map((g) => g.id).toList()) & t.active.equals(true)))
+            .get();
+
+    final groups = [
+      for (final group in groupRows)
+        ModifierGroupConfig(
+          id: group.id,
+          name: group.name,
+          minSelect: group.minSelect,
+          maxSelect: group.maxSelect,
+          options: ([
+            for (final modifier in modifierRows.where((m) => m.groupId == group.id))
+              ModifierOption(id: modifier.id, groupId: modifier.groupId, name: modifier.name, price: modifier.price),
+          ]..sort((a, b) {
+              final byPrice = a.price.compareTo(b.price);
+              return byPrice != 0 ? byPrice : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+            })),
+        ),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+
+    return ProductConfiguration(
+      productId: product.id,
+      name: product.name,
+      basePrice: product.price,
+      active: product.active,
+      sku: product.sku,
+      imageUrl: product.imageUrl,
+      categoryId: product.categoryId,
+      groups: groups,
+    );
   }
 
   DateTime? _parseDate(String? value) => value == null ? null : DateTime.tryParse(value)?.toUtc();

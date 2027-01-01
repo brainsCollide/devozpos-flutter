@@ -13,7 +13,7 @@ import 'package:devoz_pos/shared/theme/devoz_theme.dart';
 import 'package:devoz_pos/shared/widgets/devoz_mark.dart';
 import 'package:devoz_pos/shared/widgets/status_pill.dart';
 
-/// Responsive shell around the dashboard and sync monitor:
+/// Responsive shell around the dashboard, menu, orders and sync monitor:
 /// a sidebar on tablets, a compact header + bottom navigation on phones.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
@@ -113,6 +113,16 @@ class AppShell extends ConsumerWidget {
               icon: Icon(Icons.space_dashboard_outlined),
               selectedIcon: Icon(Icons.space_dashboard_rounded),
               label: 'Ringkasan',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              selectedIcon: Icon(Icons.storefront_rounded),
+              label: 'Menu',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.receipt_long_outlined),
+              selectedIcon: Icon(Icons.receipt_long_rounded),
+              label: 'Pesanan',
             ),
             NavigationDestination(
               icon: _QueueBadge(
@@ -232,11 +242,27 @@ class _Sidebar extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           _SideNavItem(
+            icon: Icons.storefront_outlined,
+            selectedIcon: Icons.storefront_rounded,
+            label: 'Menu',
+            selected: currentIndex == 1,
+            onTap: () => onSelect(1),
+          ),
+          const SizedBox(height: 6),
+          _SideNavItem(
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long_rounded,
+            label: 'Pesanan',
+            selected: currentIndex == 2,
+            onTap: () => onSelect(2),
+          ),
+          const SizedBox(height: 6),
+          _SideNavItem(
             icon: Icons.sync_rounded,
             label: 'Sinkronisasi',
-            selected: currentIndex == 1,
+            selected: currentIndex == 3,
             badgeCount: counts.unsynced,
-            onTap: () => onSelect(1),
+            onTap: () => onSelect(3),
           ),
           const Spacer(),
           const Divider(height: 1),

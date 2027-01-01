@@ -9,6 +9,7 @@ import 'package:devoz_pos/core/database/app_database.dart';
 import 'package:devoz_pos/core/database/cashier_repository.dart';
 import 'package:devoz_pos/core/database/catalog_repository.dart';
 import 'package:devoz_pos/core/database/local_summary_repository.dart';
+import 'package:devoz_pos/core/database/order_repository.dart';
 import 'package:devoz_pos/core/database/outbox_repository.dart';
 import 'package:devoz_pos/core/database/sync_history_repository.dart';
 import 'package:devoz_pos/core/network/network_monitor.dart';
@@ -53,6 +54,16 @@ final outboxRepositoryProvider = Provider<OutboxRepository>((ref) {
 
 final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
   return CatalogRepository(ref.watch(appDatabaseProvider), clock: ref.watch(clockProvider));
+});
+
+final orderRepositoryProvider = Provider<OrderRepository>((ref) {
+  return OrderRepository(
+    ref.watch(appDatabaseProvider),
+    catalog: ref.watch(catalogRepositoryProvider),
+    outbox: ref.watch(outboxRepositoryProvider),
+    uuids: ref.watch(uuidProvider),
+    clock: ref.watch(clockProvider),
+  );
 });
 
 final syncHistoryRepositoryProvider = Provider<SyncHistoryRepository>((ref) {

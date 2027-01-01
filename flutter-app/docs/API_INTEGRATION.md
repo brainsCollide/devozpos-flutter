@@ -493,6 +493,10 @@ work and require owner approval.
 | B-8 | **Receipt data endpoint.** No endpoint returns a formatted receipt. | Receipt data is built locally from the order snapshot + `outlet.receipt_footer` (Phase 3). |
 | B-9 | **Push result lacks review status.** A `payment.add` stored with `review_reason` still returns `ok:true, status:"applied"`. | The app prevents conflicting payments locally; the owner sees held payments in `GET reviews` on the dashboard. Backend could add `review_reason` to the result. |
 | B-10 | **Push result does not echo server totals.** `order.create`/`order.add_items` return no order total or status. | App computes totals with the same formula as `lib/totals.ts` and stores them locally. |
+| B-11 | **Offline-unique receipt numbers.** `receiptNo` must be unique per outlet, but a device cannot reserve numbers offline. | `<first 8 hex of device id>-<per-device counter>`: unique per device by construction, unique across devices with very high probability but not guaranteed. Proposed: server-assigned receipt number, or per-device scope/prefix (see `docs/PHASE2_CATALOG_ORDERS.md`). |
+| B-12 | **No variant entity / availability / stock flag on products.** Only modifier groups and `active`. | Variants are not modelled; "Wajib" modifier groups cover size-like choices. Availability = active + satisfiable modifier rules. |
+| B-13 | **Undocumented modifier-group edge cases** (`max_select = 0`, inactive groups linked to a product, note/qty limits). | Conservative client rules documented in `docs/PHASE2_CATALOG_ORDERS.md`; verify against the backend source. |
+| B-14 | **Modifier price drift fails `order.create` permanently.** Payloads cannot be edited after queuing. | Order stays `requires_review`; suggest treating it like base-price drift (`review_flags`). |
 
 ---
 

@@ -80,6 +80,14 @@ flutter run --dart-define=API_BASE_URL=https://pos.restoran.id
 The login screen accepts any HTTPS server origin (plain HTTP only for
 `localhost`, `127.0.0.1` and `10.0.2.2` during development).
 
+## What Phase 2 adds
+
+Catalog browsing (categories, search, product sheet with modifier rules), a
+cart, and local order creation with an atomic outbox enqueue. Payments, shifts
+and changes to the sync engine are **not** part of it. Design decisions,
+receipt-number guarantees, backend limitations and the validation status are
+in [`docs/PHASE2_CATALOG_ORDERS.md`](docs/PHASE2_CATALOG_ORDERS.md).
+
 ## Tests and checks
 
 ```bash
@@ -112,7 +120,8 @@ Phase 1 verification status (Flutter 3.50.4 in this workspace):
 lib/
   app/        providers, router, DevozPosApp
   core/       api, auth, config, database, errors, network, storage, sync, utils
-  features/   authentication, device, dashboard, sync_monitoring, shell
+  features/   authentication, device, dashboard, sync_monitoring, shell,
+              catalog, cart, orders
   shared/     theme, widgets, utilities
 test/         unit tests (core/), widget tests (widget/), fakes & fixtures (support/)
 tool/         screenshot capture
@@ -144,10 +153,10 @@ Operational notes:
 
 ## Roadmap
 
-- **Phase 1 — Foundation (this PR):** setup, theme, navigation, API client,
+- **Phase 1 — Foundation:** setup, theme, navigation, API client,
   auth, device registration, SQLite, sync engine, shell.
-- **Phase 2 — Catalog & orders:** product browsing/search, categories,
-  variants, modifiers, cart, order creation and local persistence.
+- **Phase 2 — Catalog & orders (this PR):** product browsing/search,
+  categories, modifier groups, cart, order creation and local persistence.
 - **Phase 3 — Payment & shift:** open/close shift, cash in/out, payments
   (cash, QRIS, transfer), receipts.
 - **Phase 4 — Offline sync hardening:** conflict resolution, monitoring.
