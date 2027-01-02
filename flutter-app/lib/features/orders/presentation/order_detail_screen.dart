@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:devoz_pos/app/router.dart';
 import 'package:devoz_pos/core/database/order_repository.dart';
+import 'package:devoz_pos/core/sync/sync_controller.dart';
 import 'package:devoz_pos/features/cart/domain/order_totals.dart';
 import 'package:devoz_pos/features/catalog/application/catalog_providers.dart';
 import 'package:devoz_pos/features/orders/application/orders_providers.dart';
@@ -182,31 +183,58 @@ class OrderDetailScreen extends ConsumerWidget {
   }
 }
 
-class _SyncNotice extends StatelessWidget {
+class _SyncNotice extends ConsumerWidget {
   const _SyncNotice({required this.detail});
 
   final OrderDetail detail;
 
   @override
-  Widget build(BuildContext context) {
-    final (String, NoticeTone, IconData)? content = switch (detail.syncStatus) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final error = detail.syncError;
+    final syncing = ref.watch(syncControllerProvider).syncing;
+
+    Widget? retryButton() => AppButton(
+          label: 'Coba kirim sekarang',
+          icon: Icons.sync_rounded,
+          expand: false,
+          compact: true,
+          variant: AppButtonVariant.secondary,
+          loading: syncing,
+          onPressed: () async {
+            final summary = await ref.read(syncControllerProvider.notifier).syncNow(trigger: 'manual');
+            if (!context.mounted) return;
+            if (summary == null) {
+              showAppSnack(context, 'Tidak dapat menyinkron sekarang. Periksa koneksi internet.', isError: true);
+            }
+          },
+        );
+
+    final (String, NoticeTone, IconData, Widget?)? content = switch (detail.syncStatus) {
+      OrderSyncStatus.pending when error != null => (
+          'Percobaan kirim terakhir gagal: $error. Akan dicoba lagi otomatis.',
+          NoticeTone.warning,
+          Icons.cloud_upload_rounded,
+          retryButton(),
+        ),
       OrderSyncStatus.pending || OrderSyncStatus.syncing => (
           'Tersimpan aman di perangkat. Akan dikirim ke server otomatis saat tersambung.',
           NoticeTone.info,
           Icons.cloud_upload_rounded,
+          detail.syncStatus == OrderSyncStatus.pending ? retryButton() : null,
         ),
-      OrderSyncStatus.synced => ('Order sudah diterima server.', NoticeTone.success, Icons.cloud_done_rounded),
+      OrderSyncStatus.synced => ('Order sudah diterima server.', NoticeTone.success, Icons.cloud_done_rounded, null),
       OrderSyncStatus.failed || OrderSyncStatus.requiresReview => (
-          '${detail.syncError ?? 'Server menolak atau gagal memproses order ini.'} Buka tab Sinkron untuk detail atau coba lagi.',
+          '${error ?? 'Server menolak atau gagal memproses order ini.'} Buka tab Sinkron untuk detail atau coba lagi.',
           NoticeTone.danger,
           Icons.report_problem_rounded,
+          null,
         ),
       OrderSyncStatus.notQueued => null,
     };
     if (content == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: InlineNotice(message: content.$1, tone: content.$2, icon: content.$3),
+      child: InlineNotice(message: content.$1, tone: content.$2, icon: content.$3, action: content.$4),
     );
   }
 }

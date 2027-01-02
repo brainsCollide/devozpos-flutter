@@ -131,6 +131,27 @@ in order of preference (all need owner approval as backend work):
    device-prefixed numbers as already unique.
 3. Device registration returns a short unique `receipt_prefix` per device.
 
+## Fix log
+
+**Order stayed "Menunggu sinkron" although "Sinkronkan sekarang" reported success.**
+Reproduced with the real `SyncEngine`. After a failed *automatic* attempt (for
+example the connectivity trigger fires before the network is really usable),
+the order's operation is rescheduled with a backoff delay (5 s, 10 s, … up to
+10 min). The manual button ran a pass that skipped every operation still inside
+that window and reported `success, 0 sent`; the order therefore stayed pending,
+and the order screen hid the stored failure reason for pending orders.
+
+Fix (small, no sync-engine rewrite):
+
+- `OutboxRepository.releaseBackoff` + `SyncEngine.manualTrigger`: pressing
+  "sync now" clears the retry delay of pending operations of this device, so it
+  really sends. `attempts` is untouched (the max-attempts cap still applies)
+  and automatic triggers still honour the backoff.
+- The order detail screen now shows the last failure reason for pending orders
+  and has a **Coba kirim sekarang** button.
+- Regression tests: `test/core/order_sync_flow_test.dart` (real engine, real
+  database, scripted transport).
+
 ## Limitations (deliberate, documented)
 
 - **B-11** Receipt numbers: see above.
@@ -177,6 +198,7 @@ from GitHub, and a minimal stand-in for `package:flutter_test`:
 | `test/core/product_dto_test.dart` | 8 | pass |
 | `test/core/catalog_queries_test.dart` | 16 | pass |
 | `test/core/order_repository_test.dart` | 30 | pass |
+| `test/core/order_sync_flow_test.dart` (real `SyncEngine`) | 7 | pass |
 | Phase 1 suites that need no Flutter: `app_database` 2, `backoff` 5, `employee_role` 5 | 12 | pass |
 
 Also type-checked with the Dart compiler front end: all domain, repository,

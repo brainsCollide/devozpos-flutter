@@ -58,11 +58,7 @@ Map<String, dynamic> buildOrderCreatePayload({
           if (item.line.modifiers.isNotEmpty)
             'modifiers': [
               for (final modifier in item.line.modifiers)
-                {
-                  'modifierId': modifier.modifierId,
-                  'name': modifier.name,
-                  'price': modifier.price,
-                },
+                {'modifierId': modifier.modifierId, 'name': modifier.name, 'price': modifier.price},
             ],
         },
     ],
@@ -70,25 +66,18 @@ Map<String, dynamic> buildOrderCreatePayload({
 }
 
 /// Item modifiers as stored in `order_items.modifiers_json` (snapshot).
-List<Map<String, dynamic>> modifiersToSnapshot(
-  Iterable<CartModifier> modifiers,
-) => [
-  for (final modifier in modifiers)
-    {
-      'modifierId': modifier.modifierId,
-      'groupId': modifier.groupId,
-      'name': modifier.name,
-      'price': modifier.price,
-    },
-];
+List<Map<String, dynamic>> modifiersToSnapshot(Iterable<CartModifier> modifiers) => [
+      for (final modifier in modifiers)
+        {
+          'modifierId': modifier.modifierId,
+          'groupId': modifier.groupId,
+          'name': modifier.name,
+          'price': modifier.price,
+        },
+    ];
 
 class OrderLineModifier {
-  const OrderLineModifier({
-    required this.modifierId,
-    required this.name,
-    required this.price,
-    this.groupId,
-  });
+  const OrderLineModifier({required this.modifierId, required this.name, required this.price, this.groupId});
 
   final String modifierId;
   final String? groupId;
