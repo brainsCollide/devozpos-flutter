@@ -56,6 +56,19 @@ class OutboxRepository {
     ));
   }
 
+  /// Makes every `pending` operation due immediately by clearing its retry
+  /// delay. Used when a person explicitly asks to sync now: waiting out an
+  /// automatic backoff window would make the button look like it did nothing.
+  /// `attempts` is left untouched, so the maximum-attempts cap still applies.
+  Future<int> releaseBackoff({required String deviceId}) {
+    return (_db.update(_db.outboxRows)
+          ..where((t) =>
+              t.deviceId.equals(deviceId) &
+              t.state.equals(OutboxState.pending.dbValue) &
+              t.nextAttemptAt.isNotNull()))
+        .write(const OutboxRowsCompanion(nextAttemptAt: Value(null)));
+  }
+
   Future<List<OutboxOperationRow>> pendingDue({
     required String deviceId,
     required DateTime now,

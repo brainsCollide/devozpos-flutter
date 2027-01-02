@@ -41,6 +41,10 @@ class SyncEngine {
   final int maxAttempts;
   final int batchSize;
 
+  /// Trigger name used when a person presses "sync now". Only this trigger
+  /// overrides retry delays; automatic triggers keep honouring the backoff.
+  static const String manualTrigger = 'manual';
+
   Future<SyncRunSummary>? _inFlight;
 
   /// Concurrent callers share the run already in progress.
@@ -96,6 +100,9 @@ class SyncEngine {
 
     try {
       await outbox.recoverInterrupted(deviceId: session.deviceId);
+      if (trigger == manualTrigger) {
+        await outbox.releaseBackoff(deviceId: session.deviceId);
+      }
 
       var blocked = false;
 
